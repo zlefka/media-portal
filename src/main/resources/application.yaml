@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: media-portal
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/media_portal}
+    username: ${SPRING_DATASOURCE_USERNAME:media_portal}
+    password: ${SPRING_DATASOURCE_PASSWORD:media_portal_local}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+  mvc:
+    problemdetails:
+      enabled: true
