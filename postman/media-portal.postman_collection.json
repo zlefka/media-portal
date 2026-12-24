@@ -1,0 +1,876 @@
+{
+  "info": {
+    "name": "Media Portal API",
+    "description": "15 CRUD-запросов для статей, видео и подкастов. Запускайте коллекцию или папку с первого запроса. POST запоминает id, запросы с id используют его, DELETE удаляет созданную запись.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "articleId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "videoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "podcastId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Статьи",
+      "item": [
+        {
+          "name": "Создать",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"articleId\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const record = pm.response.json();",
+                  "    if (Number.isSafeInteger(record.id) && record.id > 0) {",
+                  "        pm.collectionVariables.set(\"articleId\", String(record.id));",
+                  "    }",
+                  "",
+                  "    pm.test(\"Создана запись с числовым id\", function () {",
+                  "        pm.expect(record.id).to.be.a(\"number\").and.above(0);",
+                  "    });",
+                  "    pm.test(\"Location указывает на созданную запись\", function () {",
+                  "        pm.expect(pm.response.headers.get(\"Location\")).to.be.a(\"string\");",
+                  "        pm.expect(pm.response.headers.get(\"Location\").endsWith(\"/api/v1/articles/\" + record.id)).to.be.true;",
+                  "    });",
+                  "    pm.test(\"Ответ содержит отправленные поля\", function () {",
+                  "        const expected = JSON.parse(pm.request.body.raw);",
+                  "        pm.expect(pm.response.json()).to.deep.equal({ id: record.id, ...expected });",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/articles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "articles"
+              ]
+            },
+            "description": "Создаёт демонстрационную запись. Сохраняет id в переменную articleId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Демо: запуск медиапортала\",\n  \"text\": \"Первая статья о запуске приложения через Docker Compose.\",\n  \"author\": \"Анна Иванова\",\n  \"publicationDate\": \"2026-12-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Получить список",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"Список содержит созданную запись\", function () {",
+                  "        const records = pm.response.json();",
+                  "        const id = Number(pm.collectionVariables.get(\"articleId\"));",
+                  "        pm.expect(records).to.be.an(\"array\");",
+                  "        pm.expect(records.some((record) => record.id === id)).to.be.true;",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/articles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "articles"
+              ]
+            },
+            "description": "Возвращает список. После создания тест проверяет, что запись есть в списке."
+          }
+        },
+        {
+          "name": "Получить по id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const record = pm.response.json();",
+                  "    pm.test(\"Ответ содержит запрошенный id\", function () {",
+                  "        pm.expect(record.id).to.equal(Number(pm.collectionVariables.get(\"articleId\")));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/articles/{{articleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "articles",
+                "{{articleId}}"
+              ]
+            },
+            "description": "Возвращает запись, идентификатор которой сохранён в articleId."
+          }
+        },
+        {
+          "name": "Обновить",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const record = pm.response.json();",
+                  "    pm.test(\"Ответ содержит запрошенный id\", function () {",
+                  "        pm.expect(record.id).to.equal(Number(pm.collectionVariables.get(\"articleId\")));",
+                  "    });",
+                  "    pm.test(\"Ответ содержит отправленные поля\", function () {",
+                  "        const expected = JSON.parse(pm.request.body.raw);",
+                  "        pm.expect(pm.response.json()).to.deep.equal({ id: record.id, ...expected });",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/articles/{{articleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "articles",
+                "{{articleId}}"
+              ]
+            },
+            "description": "Заменяет поля записи.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Демо: запуск медиапортала с PostgreSQL\",\n  \"text\": \"Добавили PostgreSQL и применили миграции Flyway.\",\n  \"author\": \"Анна Иванова\",\n  \"publicationDate\": \"2026-12-02\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Удалить",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 204) {",
+                  "    pm.test(\"У ответа нет тела\", function () {",
+                  "        pm.expect(pm.response.text()).to.equal(\"\");",
+                  "    });",
+                  "    pm.collectionVariables.set(\"articleId\", \"\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/articles/{{articleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "articles",
+                "{{articleId}}"
+              ]
+            },
+            "description": "Удаляет созданную запись и очищает переменную с её id."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Видео",
+      "item": [
+        {
+          "name": "Создать",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"videoId\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const record = pm.response.json();",
+                  "    if (Number.isSafeInteger(record.id) && record.id > 0) {",
+                  "        pm.collectionVariables.set(\"videoId\", String(record.id));",
+                  "    }",
+                  "",
+                  "    pm.test(\"Создана запись с числовым id\", function () {",
+                  "        pm.expect(record.id).to.be.a(\"number\").and.above(0);",
+                  "    });",
+                  "    pm.test(\"Location указывает на созданную запись\", function () {",
+                  "        pm.expect(pm.response.headers.get(\"Location\")).to.be.a(\"string\");",
+                  "        pm.expect(pm.response.headers.get(\"Location\").endsWith(\"/api/v1/videos/\" + record.id)).to.be.true;",
+                  "    });",
+                  "    pm.test(\"Ответ содержит отправленные поля\", function () {",
+                  "        const expected = JSON.parse(pm.request.body.raw);",
+                  "        pm.expect(pm.response.json()).to.deep.equal({ id: record.id, ...expected });",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/videos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "videos"
+              ]
+            },
+            "description": "Создаёт демонстрационную запись. Сохраняет id в переменную videoId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Демо: обзор API\",\n  \"url\": \"https://example.com/videos/api.mp4\",\n  \"durationSec\": 90.125\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Получить список",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"Список содержит созданную запись\", function () {",
+                  "        const records = pm.response.json();",
+                  "        const id = Number(pm.collectionVariables.get(\"videoId\"));",
+                  "        pm.expect(records).to.be.an(\"array\");",
+                  "        pm.expect(records.some((record) => record.id === id)).to.be.true;",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/videos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "videos"
+              ]
+            },
+            "description": "Возвращает список. После создания тест проверяет, что запись есть в списке."
+          }
+        },
+        {
+          "name": "Получить по id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const record = pm.response.json();",
+                  "    pm.test(\"Ответ содержит запрошенный id\", function () {",
+                  "        pm.expect(record.id).to.equal(Number(pm.collectionVariables.get(\"videoId\")));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/videos/{{videoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "videos",
+                "{{videoId}}"
+              ]
+            },
+            "description": "Возвращает запись, идентификатор которой сохранён в videoId."
+          }
+        },
+        {
+          "name": "Обновить",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const record = pm.response.json();",
+                  "    pm.test(\"Ответ содержит запрошенный id\", function () {",
+                  "        pm.expect(record.id).to.equal(Number(pm.collectionVariables.get(\"videoId\")));",
+                  "    });",
+                  "    pm.test(\"Ответ содержит отправленные поля\", function () {",
+                  "        const expected = JSON.parse(pm.request.body.raw);",
+                  "        pm.expect(pm.response.json()).to.deep.equal({ id: record.id, ...expected });",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/videos/{{videoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "videos",
+                "{{videoId}}"
+              ]
+            },
+            "description": "Заменяет поля записи.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Демо: обзор API в Swagger\",\n  \"url\": \"https://example.com/videos/swagger.mp4\",\n  \"durationSec\": 120.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Удалить",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 204) {",
+                  "    pm.test(\"У ответа нет тела\", function () {",
+                  "        pm.expect(pm.response.text()).to.equal(\"\");",
+                  "    });",
+                  "    pm.collectionVariables.set(\"videoId\", \"\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/videos/{{videoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "videos",
+                "{{videoId}}"
+              ]
+            },
+            "description": "Удаляет созданную запись и очищает переменную с её id."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Подкасты",
+      "item": [
+        {
+          "name": "Создать",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"podcastId\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const record = pm.response.json();",
+                  "    if (Number.isSafeInteger(record.id) && record.id > 0) {",
+                  "        pm.collectionVariables.set(\"podcastId\", String(record.id));",
+                  "    }",
+                  "",
+                  "    pm.test(\"Создана запись с числовым id\", function () {",
+                  "        pm.expect(record.id).to.be.a(\"number\").and.above(0);",
+                  "    });",
+                  "    pm.test(\"Location указывает на созданную запись\", function () {",
+                  "        pm.expect(pm.response.headers.get(\"Location\")).to.be.a(\"string\");",
+                  "        pm.expect(pm.response.headers.get(\"Location\").endsWith(\"/api/v1/podcasts/\" + record.id)).to.be.true;",
+                  "    });",
+                  "    pm.test(\"Ответ содержит отправленные поля\", function () {",
+                  "        const expected = JSON.parse(pm.request.body.raw);",
+                  "        expected.episodes.sort((left, right) => left.number - right.number);",
+                  "        pm.expect(pm.response.json()).to.deep.equal({ id: record.id, ...expected });",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/podcasts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "podcasts"
+              ]
+            },
+            "description": "Создаёт демонстрационную запись. Сохраняет id в переменную podcastId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Демо: учимся писать API\",\n  \"episodes\": [\n    {\n      \"number\": 2,\n      \"title\": \"Spring Boot\",\n      \"audioUrl\": \"https://example.com/audio/spring.mp3\",\n      \"durationSec\": 240.25\n    },\n    {\n      \"number\": 1,\n      \"title\": \"Знакомство\",\n      \"audioUrl\": \"https://example.com/audio/intro.mp3\",\n      \"durationSec\": 120.125\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Получить список",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"Список содержит созданную запись\", function () {",
+                  "        const records = pm.response.json();",
+                  "        const id = Number(pm.collectionVariables.get(\"podcastId\"));",
+                  "        pm.expect(records).to.be.an(\"array\");",
+                  "        pm.expect(records.some((record) => record.id === id)).to.be.true;",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/podcasts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "podcasts"
+              ]
+            },
+            "description": "Возвращает список. После создания тест проверяет, что запись есть в списке."
+          }
+        },
+        {
+          "name": "Получить по id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const record = pm.response.json();",
+                  "    pm.test(\"Ответ содержит запрошенный id\", function () {",
+                  "        pm.expect(record.id).to.equal(Number(pm.collectionVariables.get(\"podcastId\")));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/podcasts/{{podcastId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "podcasts",
+                "{{podcastId}}"
+              ]
+            },
+            "description": "Возвращает запись, идентификатор которой сохранён в podcastId."
+          }
+        },
+        {
+          "name": "Обновить",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const record = pm.response.json();",
+                  "    pm.test(\"Ответ содержит запрошенный id\", function () {",
+                  "        pm.expect(record.id).to.equal(Number(pm.collectionVariables.get(\"podcastId\")));",
+                  "    });",
+                  "    pm.test(\"Ответ содержит отправленные поля\", function () {",
+                  "        const expected = JSON.parse(pm.request.body.raw);",
+                  "        expected.episodes.sort((left, right) => left.number - right.number);",
+                  "        pm.expect(pm.response.json()).to.deep.equal({ id: record.id, ...expected });",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/podcasts/{{podcastId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "podcasts",
+                "{{podcastId}}"
+              ]
+            },
+            "description": "Заменяет поля записи. Для подкаста передаётся полный список эпизодов.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Демо: учимся писать и запускать API\",\n  \"episodes\": [\n    {\n      \"number\": 3,\n      \"title\": \"Docker Compose\",\n      \"audioUrl\": \"https://example.com/audio/docker.mp3\",\n      \"durationSec\": 300.5\n    },\n    {\n      \"number\": 2,\n      \"title\": \"Spring Boot\",\n      \"audioUrl\": \"https://example.com/audio/spring.mp3\",\n      \"durationSec\": 240.25\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Удалить",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 204) {",
+                  "    pm.test(\"У ответа нет тела\", function () {",
+                  "        pm.expect(pm.response.text()).to.equal(\"\");",
+                  "    });",
+                  "    pm.collectionVariables.set(\"podcastId\", \"\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/podcasts/{{podcastId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "podcasts",
+                "{{podcastId}}"
+              ]
+            },
+            "description": "Удаляет созданную запись и очищает переменную с её id."
+          }
+        }
+      ]
+    }
+  ]
+}

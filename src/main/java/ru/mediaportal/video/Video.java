@@ -2,6 +2,8 @@ package ru.mediaportal.video;
 
 import jakarta.persistence.*;
 
+import java.math.BigDecimal;
+
 @Entity
 @Table(name = "videos")
 public class Video {
@@ -16,16 +18,16 @@ public class Video {
     private String url;
 
     @Column(nullable = false, name = "duration_seconds")
-    private Integer durationSec;
+    private BigDecimal durationSec;
 
     protected Video() {
     }
 
-    Video(String title, String url, Integer duration) {
+    Video(String title, String url, BigDecimal duration) {
         update(title, url, duration);
     }
 
-    void update(String title, String url, Integer duration) {
+    void update(String title, String url, BigDecimal duration) {
         this.title = title;
         this.url = url;
         this.durationSec = duration;
@@ -43,7 +45,7 @@ public class Video {
         return url;
     }
 
-    public Integer getDurationSec() {
+    public BigDecimal getDurationSec() {
         return durationSec;
     }
 }

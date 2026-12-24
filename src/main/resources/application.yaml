@@ -7,6 +7,10 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME:media_portal}
     password: ${SPRING_DATASOURCE_PASSWORD:media_portal_local}
 
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+
   jpa:
     open-in-view: false
     hibernate:
